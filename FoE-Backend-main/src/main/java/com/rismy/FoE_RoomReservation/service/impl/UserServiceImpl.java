@@ -21,8 +21,8 @@ import com.rismy.FoE_RoomReservation.model.User;
 import com.rismy.FoE_RoomReservation.model.User.UserType;
 import com.rismy.FoE_RoomReservation.repository.UserRepository;
 import com.rismy.FoE_RoomReservation.service.interfac.UserService;
+import com.rismy.FoE_RoomReservation.utils.Utils;
 
-import utils.Utils;
 
 @Service
 public class UserServiceImpl implements UserService{

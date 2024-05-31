@@ -1,4 +1,4 @@
-package utils;
+package com.rismy.FoE_RoomReservation.utils;
 
 import com.rismy.FoE_RoomReservation.dto.UserDto;
 import com.rismy.FoE_RoomReservation.model.User;
