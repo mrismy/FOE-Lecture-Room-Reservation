@@ -21,7 +21,7 @@ public class Room {
 	
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private int roomId;
+	private long roomId;
 	private int capacity;
 	private String roomName;
 	private String description;
