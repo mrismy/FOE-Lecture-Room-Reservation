@@ -1,6 +1,7 @@
 package com.rismy.FoE_RoomReservation.service.interfac;
 
 import com.rismy.FoE_RoomReservation.dto.LoginDto;
+import com.rismy.FoE_RoomReservation.dto.LoginResponseDto;
 import com.rismy.FoE_RoomReservation.dto.ResponseDto;
 import com.rismy.FoE_RoomReservation.model.User;
 
