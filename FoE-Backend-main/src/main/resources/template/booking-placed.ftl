@@ -7,24 +7,34 @@
 
         <br>Your booking has been placed successfully.<br>
         
-        <h4>Booking details</h4>
+        <h3>Booking details</h3>
         <div><b>
             <table>
                 <tr>
-                    <td>Booked room</td>
-                    <td>: ${roomName}</td>
+                    <td style="padding: 3px">Booked room</td>
+                    <td style="border-left: 2px solid blue; padding: 5px;"> ${roomName}</td>
                 </tr>
                 <tr>
-                    <td>Date</td>
-                    <td>: ${date}</td>
+                    <td style="padding: 3px">Purpose</td>
+                    <td style="border-left: 2px solid blue; padding: 5px;"> ${purpose}</td>
                 </tr>
                 <tr>
-                    <td>From</td>
-                    <td>: ${startTime}</td>
+                    <td style="padding: 3px">Booked days</td>
+                    <td style="border-left: 2px solid blue">
+                    	<ul style="list-style-type: none; padding: 0; margin: 0;">
+                    		<#list dates as date>
+                    			<li style="margin: 5px;">${date}</li>
+                    		</#list>
+                    	</ul>
+                    </td>
                 </tr>
                 <tr>
-                    <td>To</td>
-                    <td>: ${endTime}</td>
+                    <td style="padding: 3px">From time</td>
+                    <td style="border-left: 2px solid blue; padding: 5px;"> ${startTime}</td>
+                </tr>
+                <tr>
+                    <td style="padding: 3px">To time</td>
+                    <td style="border-left: 2px solid blue; padding: 5px;"> ${endTime}</td>
                 </tr>
             </table>
         </div></b>

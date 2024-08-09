@@ -1,17 +1,21 @@
 package com.rismy.FoE_RoomReservation.service.impl;
 
 import java.sql.Date;
-import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.rismy.FoE_RoomReservation.dto.BookingDto;
 import com.rismy.FoE_RoomReservation.dto.ResponseDto;
+import com.rismy.FoE_RoomReservation.email.api.dto.MailRequestDto;
+import com.rismy.FoE_RoomReservation.email.api.service.EmailService;
+import com.rismy.FoE_RoomReservation.email.api.service.EmailService.EmailType;
 import com.rismy.FoE_RoomReservation.exception.CustomException;
 import com.rismy.FoE_RoomReservation.model.Booking;
 import com.rismy.FoE_RoomReservation.model.Booking.RecurrenceType;
@@ -33,6 +37,9 @@ public class BookingServiceImpl implements BookingService{
 	private UserRepository userRepository;
 	private RoomRepository roomRepository;
 	private EventRepository eventRepository;
+	
+	@Autowired
+	private EmailService emailService;
 	
 	@Autowired
 	public BookingServiceImpl(BookingRepository bookingRepository, UserRepository userRepository, RoomRepository roomRepository, EventRepository eventRepository) {
@@ -123,6 +130,22 @@ public class BookingServiceImpl implements BookingService{
 						response.setMessage("Successful");
 						bookingRepository.save(booking);
 					}
+					
+					MailRequestDto request = MailRequestDto.builder()
+							.to(user.getEmail())
+							.subject("Booking placed : FOE Room Reservation")
+							.build();
+					
+					Map<String,Object> model = new HashMap<String, Object>();
+					model.put("userName", user.getUserName());
+					model.put("purpose", bookingRequest.getDetails());
+					model.put("dates", emailService.formatDateList(availableDateList));
+					model.put("startTime", emailService.formatTime(bookingRequest.getStartTime()));
+					model.put("endTime", emailService.formatTime(bookingRequest.getEndTime()));
+					model.put("roomName", roomName);	
+					
+//					emailService.sendMail(request, model,EmailType.placeBooking);
+					
 				} else {
 					throw new CustomException("Rooms are not available for those selected dates");
 		        }
@@ -195,15 +218,49 @@ public class BookingServiceImpl implements BookingService{
 		
 		try {
 			Booking booking = bookingRepository.findById(bookingId).orElseThrow(() -> new CustomException("Booking not found"));
+			User user = booking.getUser();
 			long eventId = booking.getEvent().getEventId();
 			List<Booking> recurringBookings  = bookingRepository.findAllByEventId(eventId);
 			List<Long> bookingIds = recurringBookings.stream().map(recurringBooking -> recurringBooking.getBookingId()).toList();
+			List<Date> bookingDates = recurringBookings.stream().map(recurringBooking->recurringBooking.getDate()).toList();
+			// Build mail request
+			MailRequestDto request = MailRequestDto.builder()
+					.to(user.getEmail())
+					.subject("Booking cancelled : FOE Room Reservation")
+					.build();
+	
+			Map<String,Object> model = new HashMap<String, Object>();
+			model.put("userName", user.getUserName());
+			model.put("dates", emailService.formatDateList(bookingDates));
+			model.put("startTime", emailService.formatTime(booking.getStartTime()));
+			model.put("endTime", emailService.formatTime(booking.getEndTime()));
+			model.put("roomName", booking.getRoom().getRoomName());
+						
+			// Delete booking Implementation
 			bookingRepository.deleteAllById(bookingIds);
 			eventRepository.deleteById(eventId);
 			List<BookingDto> bookingDto = Utils.mapBookingListToBookingListDto(recurringBookings);
 			response.setStatusCode(200);
 			response.setMessage("Successful");
 			response.setBookingList(bookingDto);
+			
+			// Send mail
+			emailService.sendMail(request, model, EmailType.userCancelBooking);
+			
+			if(user.getUserType() == UserType.regularUser) {
+				// notify admin when user cancels
+				request.setTo(null);
+				request.setSubject("User cancelled booking : FOE Room Reservation");
+				
+				emailService.sendMail(request, model, EmailType.notifyAdmin);
+			}else {
+				// notify user when admin or superadmin cancels
+				request.setTo(null);
+				request.setSubject("Admin cancelled booking : FOE Room Reservation");
+				
+				emailService.sendMail(request, model, EmailType.notifyUser);
+			}
+			
 		} catch (CustomException e) {
 			response.setStatusCode(404);
 			response.setMessage(e.getMessage());
