@@ -51,7 +51,14 @@ public class UserController {
 		return ResponseEntity.status(response.getStatusCode()).body(response);
 	}
 	
-	@PostMapping("/add-user")
+	@GetMapping("/get-by-name/{fullName}")
+//	@PreAuthorize("hasAuthority('admin') or hasAuthority('superAdmin')")
+	public ResponseEntity<ResponseDto> getUserByFullName(@PathVariable String fullName) {
+		ResponseDto response =  service.getUserbyFullName(fullName);
+		return ResponseEntity.status(response.getStatusCode()).body(response);
+	}
+	
+	@PostMapping("/register")
 //	@PreAuthorize("hasAuthority('admin') or hasAuthority('superAdmin')")
 	public ResponseEntity<ResponseDto> register(@RequestBody User user) {
 		ResponseDto response =  service.register(user);
@@ -63,7 +70,7 @@ public class UserController {
 //		service.updateUser(userDetails);
 //	}
 	
-	@DeleteMapping("delete-user/{userId}")
+	@DeleteMapping("delete/{userId}")
 //	@PreAuthorize("hasAuthority('admin') or hasAuthority('superAdmin')")
 	public ResponseEntity<ResponseDto> deleteUser(@PathVariable long userId) {
 		ResponseDto response =  service.deleteUser(userId);
