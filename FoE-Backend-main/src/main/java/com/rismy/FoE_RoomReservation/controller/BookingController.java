@@ -3,7 +3,6 @@ package com.rismy.FoE_RoomReservation.controller;
 import java.sql.Date;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -13,7 +12,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.rismy.FoE_RoomReservation.dto.ResponseDto;
@@ -93,9 +91,12 @@ public class BookingController {
 		return ResponseEntity.status(response.getStatusCode()).body(response);
 	}
 	
-	@DeleteMapping("/delete-booking/{bookingId}")
-	public ResponseEntity<ResponseDto> cancelBooking(@PathVariable long bookingId) {
-		ResponseDto response = bookingService.cancelBooking(bookingId);
+	@DeleteMapping("/delete-booking/{bookingId}/{userId}")
+	public ResponseEntity<ResponseDto> cancelBooking(
+			@PathVariable long bookingId,
+			@PathVariable long userId
+	) {
+		ResponseDto response = bookingService.cancelBooking(bookingId, userId);
 		return ResponseEntity.status(response.getStatusCode()).body(response);
 	}
 	

@@ -4,20 +4,14 @@ import java.sql.Date;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.rismy.FoE_RoomReservation.dto.BookingDto;
+import com.rismy.FoE_RoomReservation.dto.NotificationDto;
 import com.rismy.FoE_RoomReservation.dto.ResponseDto;
-import com.rismy.FoE_RoomReservation.email.api.dto.MailRequestDto;
-import com.rismy.FoE_RoomReservation.email.api.service.EmailService;
-import com.rismy.FoE_RoomReservation.email.api.service.EmailService.EmailType;
 import com.rismy.FoE_RoomReservation.exception.CustomException;
 import com.rismy.FoE_RoomReservation.model.Booking;
 import com.rismy.FoE_RoomReservation.model.Booking.RecurrenceType;
@@ -32,6 +26,8 @@ import com.rismy.FoE_RoomReservation.repository.UserRepository;
 import com.rismy.FoE_RoomReservation.service.interfac.BookingService;
 import com.rismy.FoE_RoomReservation.utils.Utils;
 
+import jakarta.mail.MessagingException;
+
 @Service
 public class BookingServiceImpl implements BookingService{
 
@@ -39,16 +35,15 @@ public class BookingServiceImpl implements BookingService{
 	private UserRepository userRepository;
 	private RoomRepository roomRepository;
 	private EventRepository eventRepository;
+	private EmailServiceImpl emailService;
 	
 	@Autowired
-	private EmailService emailService;
-	
-	@Autowired
-	public BookingServiceImpl(BookingRepository bookingRepository, UserRepository userRepository, RoomRepository roomRepository, EventRepository eventRepository) {
+	public BookingServiceImpl(BookingRepository bookingRepository, UserRepository userRepository, RoomRepository roomRepository, EventRepository eventRepository, EmailServiceImpl emailService) {
 		this.bookingRepository = bookingRepository;
 		this.userRepository = userRepository;
 		this.roomRepository = roomRepository;
 		this.eventRepository = eventRepository;
+		this.emailService = emailService;
 	}
 	
 	@Override
@@ -101,18 +96,36 @@ public class BookingServiceImpl implements BookingService{
 			List<Booking> existingBookings = room.getBookings();
 			List<Date> availableDateList = availableDates(bookingRequest, existingBookings);
 			
+			// Place booking notification
+			NotificationDto notificationDto = NotificationDto.builder()
+					.loggedUser(Utils.mapUserToUserDto(user))
+					.bookedByUser(Utils.mapUserToUserDto(user))
+					.bookingDates(Utils.formatDateList(availableDateList))
+					.startTime(Utils.formatTime(bookingRequest.getStartTime()))
+					.endTime(Utils.formatTime(bookingRequest.getEndTime()))
+					.roomName(roomName)
+					.purpose(bookingRequest.getDetails())
+					.build();
+			
+			// If available set BookForUser
+			if(bookingRequest.getBookedForUser() != null) {
+				notificationDto.setBookForUser(Utils.mapUserToUserDto(bookingRequest.getBookedForUser()));
+			}						
+			
 			if(allowToBook(bookingRequest, user, availableDateList)) {
 				// If the recurrence type is none then set the default value 0 for recurrence period
 				if((bookingRequest.getRecurrence() == RecurrenceType.none)) {
 					bookingRequest.setRecurrencePeriod(1);
 				}
-				
+								
                 // Get the start and end dates from the available date list
 				Date startDate = availableDateList.get(0);
 				Date endDate = availableDateList.get(availableDateList.size() - 1);
 				
 				// If all the requested booking dates are available then make booking
 				if(availableDateList.size() == bookingRequest.getRecurrencePeriod()) {
+										
+					// Booking Implementation
 					Event event = new Event();
 					eventRepository.save(event);
 					for(Date availableDate : availableDateList) {
@@ -122,6 +135,7 @@ public class BookingServiceImpl implements BookingService{
 						booking.setRecurrence(bookingRequest.getRecurrence());
 						booking.setRecurrencePeriod(bookingRequest.getRecurrencePeriod());
 						booking.setDetails(bookingRequest.getDetails());
+						booking.setBookedForUser(bookingRequest.getBookedForUser());
 						booking.setUser(user);
 						booking.setRoom(room);
 						booking.setDate(availableDate);
@@ -131,22 +145,9 @@ public class BookingServiceImpl implements BookingService{
 						response.setStatusCode(200);
 						response.setMessage("Successful");
 						bookingRepository.save(booking);
-					}
-					
-//					MailRequestDto request = MailRequestDto.builder()
-//							.to(user.getEmail())
-//							.userName(user.getUserName())
-//							.subject("Booking placed : FOE Room Reservation")
-//							.build();
-//					
-//					Map<String,Object> model = new HashMap<String, Object>();
-//					model.put("userName", user.getUserName());
-//					model.put("date", availableDateList.toString());
-//					model.put("startTime", bookingRequest.getStartTime().toString());
-//					model.put("endTime", bookingRequest.getEndTime().toString());
-//					model.put("roomName", roomName);		
-//					
-//					emailService.sendMail(request, model,EmailType.placeBooking);
+					}	
+
+					emailService.postEmail(notificationDto, true);
 					
 				} else {
 					throw new CustomException("Rooms are not available for those selected dates");
@@ -158,6 +159,9 @@ public class BookingServiceImpl implements BookingService{
 		} catch(CustomException e) {
 			response.setStatusCode(404);
 			response.setMessage(e.getMessage());
+		} catch (MessagingException e) {
+			response.setStatusCode(500);
+			response.setMessage("E-mail sending failure: " + e.getMessage());
 		} catch (Exception e) {
 			response.setStatusCode(500);
 			response.setMessage("Error in adding the booking: " + e.getMessage());
@@ -215,14 +219,33 @@ public class BookingServiceImpl implements BookingService{
 	}
 	
 	@Override
-	public ResponseDto cancelBooking(long bookingId) {
+	public ResponseDto cancelBooking(long bookingId, long userId) {
 		ResponseDto response = new ResponseDto();
-		
 		try {
 			Booking booking = bookingRepository.findById(bookingId).orElseThrow(() -> new CustomException("Booking not found"));
+			User loggedUser = userRepository.findById(userId).orElseThrow(() -> new CustomException("User not found"));
 			long eventId = booking.getEvent().getEventId();
 			List<Booking> recurringBookings  = bookingRepository.findAllByEventId(eventId);
 			List<Long> bookingIds = recurringBookings.stream().map(recurringBooking -> recurringBooking.getBookingId()).toList();
+			List<Date> bookingDates = recurringBookings.stream().map(recurringBooking->recurringBooking.getDate()).toList();
+						
+			// Cancelled notification
+			NotificationDto notificationDto = NotificationDto.builder()
+					.loggedUser(Utils.mapUserToUserDto(loggedUser))
+					.bookedByUser(Utils.mapUserToUserDto(booking.getUser()))
+					.bookingDates(Utils.formatDateList(bookingDates))
+					.startTime(Utils.formatTime(booking.getStartTime()))
+					.endTime(Utils.formatTime(booking.getEndTime()))
+					.roomName(booking.getRoom().getRoomName())
+					.purpose(booking.getDetails())
+					.build();
+			
+			// If available set BookForUser
+			if(booking.getBookedForUser() != null) {
+				notificationDto.setBookForUser(Utils.mapUserToUserDto(booking.getBookedForUser()));
+			}	
+			
+			// Delete booking Implementation
 			bookingRepository.deleteAllById(bookingIds);
 			eventRepository.deleteById(eventId);
 			List<BookingDto> bookingDto = Utils.mapBookingListToBookingListDto(recurringBookings);
@@ -230,23 +253,9 @@ public class BookingServiceImpl implements BookingService{
 			response.setMessage("Successful");
 			response.setBookingList(bookingDto);
 			
-//			User user = booking.getUser();
-//			
-//			MailRequestDto request = MailRequestDto.builder()
-//					.to(user.getEmail())
-//					.userName(user.getUserName())
-//					.subject("Booking cancelled : FOE Room Reservation")
-//					.build();
-//			
-//			Map<String,Object> model = new HashMap<String, Object>();
-//			model.put("userName", user.getUserName());
-//			model.put("date", booking.getDate().toString());
-//			model.put("startTime", booking.getStartTime().toString());
-//			model.put("endTime", booking.getEndTime().toString());
-//			model.put("roomName", booking.getRoom());		
-//			
-//			emailService.sendMail(request, model, EmailType.cancelBooking);
-			
+			// Send mail
+			emailService.postEmail(notificationDto, false);
+						
 		} catch (CustomException e) {
 			response.setStatusCode(404);
 			response.setMessage(e.getMessage());
