@@ -24,8 +24,6 @@ import com.rismy.FoE_RoomReservation.security.JwtService;
 import com.rismy.FoE_RoomReservation.service.interfac.UserService;
 import com.rismy.FoE_RoomReservation.utils.Utils;
 
-import jakarta.servlet.http.HttpSession;
-
 @Service
 public class UserServiceImpl implements UserService {
 
