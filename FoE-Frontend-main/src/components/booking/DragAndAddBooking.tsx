@@ -49,7 +49,6 @@ const DragAndAddBooking = ({
   const isAcademicHour = (hour: dayjs.Dayjs) =>
     hour.isBetween(startTimeDay, endTimeDay, null, '[)');
 
-  const isFuture = currentDateObj.isAfter(dayjs(new Date()))
   // Fetch room details
   useEffect(() => {
     const fetchRooms = async () => {
@@ -72,10 +71,10 @@ const DragAndAddBooking = ({
       );
       const bookingEnd = dayjs(
         `${booking.date} ${booking.endTime.split(':')[0]}:00:00`
-      );
+      ).endOf('hour');
       return (
         booking.room.roomName === roomName &&
-        time.isBetween(bookingStart, bookingEnd, null, '[]')
+        time.isBetween(bookingStart, bookingEnd, null, '[)')
       );
     });
   };
@@ -167,18 +166,13 @@ const DragAndAddBooking = ({
   // If the start time and end time are valid, user is redricted to the booking page
   const handleMouseUp = () => {
     setSelectingBooking(false);
-
-    // If the selected time is beyond allowed time. Set the allowed time as selected time
-    bookingSelection.endTime = (bookingSelection.endTime?.isAfter(endTimeDay))?endTimeDay:bookingSelection.endTime;
-    bookingSelection.startTime = (bookingSelection.startTime?.isBefore(startTimeDay))?startTimeDay:bookingSelection.startTime;
-
     if (
       !(
         bookingSelection.endTime &&
         bookingSelection.startTime &&
-        !isWeekend
-        // isAcademicHour(bookingSelection.endTime) &&
-        // isAcademicHour(bookingSelection.startTime)
+        !isWeekend &&
+        isAcademicHour(bookingSelection.endTime) &&
+        isAcademicHour(bookingSelection.startTime)
       ) &&
       regularUser
     ) {
@@ -195,7 +189,7 @@ const DragAndAddBooking = ({
         bookingSelection.endTime === null ||
         bookingSelection.roomName === null
       ) &&
-      authenticated && isFuture
+      authenticated
     ) {
       setShowBookingForm(true);
     }
