@@ -1,6 +1,5 @@
 package com.rismy.FoE_RoomReservation.service.impl;
 
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -70,7 +69,7 @@ public class EmailServiceImpl {
 	}
 
 	private void sendEmail(MimeMessage message) throws MessagingException {
-//		mailSender.send(message);
+		mailSender.send(message);
 	}
 	
 	private void selectNotificationService(boolean isSuccess) {
