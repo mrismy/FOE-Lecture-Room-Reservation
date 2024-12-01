@@ -3,14 +3,14 @@ package com.rismy.FoE_RoomReservation.service.impl;
 import java.sql.Date;
 import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
 
 import com.rismy.FoE_RoomReservation.dto.BookingDto;
@@ -95,9 +95,11 @@ public class BookingServiceImpl implements BookingService {
 
 		try {
 			Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-			if (authentication instanceof UsernamePasswordAuthenticationToken) {
+			if (authentication instanceof OAuth2AuthenticationToken) {
+				OAuth2AuthenticationToken oauthToken = (OAuth2AuthenticationToken) authentication;
+				OAuth2User oauth2User = oauthToken.getPrincipal();
 
-				User user = userRepository.findByEmail(authentication.getPrincipal().toString())
+				User user = userRepository.findByEmail(oauth2User.getAttribute("email"))
 						.orElseThrow(() -> new CustomException("NotFound"));
 				Room room = roomRepository.findByRoomName(roomName)
 						.orElseThrow(() -> new CustomException("Room not found"));
@@ -241,9 +243,11 @@ public class BookingServiceImpl implements BookingService {
 		ResponseDto response = new ResponseDto();
 		try {
 			Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-			if (authentication instanceof UsernamePasswordAuthenticationToken) {
+			if (authentication instanceof OAuth2AuthenticationToken) {
+				OAuth2AuthenticationToken oauthToken = (OAuth2AuthenticationToken) authentication;
+				OAuth2User oauth2User = oauthToken.getPrincipal();
 
-				User loggedUser = userRepository.findByEmail(authentication.getPrincipal().toString())
+				User loggedUser = userRepository.findByEmail(oauth2User.getAttribute("email"))
 						.orElseThrow(() -> new CustomException("NotFound"));
 
 				Booking booking = bookingRepository.findById(bookingId)
@@ -262,22 +266,20 @@ public class BookingServiceImpl implements BookingService {
 						.bookedByUser(Utils.mapUserToUserDto(booking.getUser()))
 						.bookingDates(Utils.formatDateList(bookingDates))
 						.startTime(Utils.formatTime(booking.getStartTime()))
-						.endTime(Utils.formatTime(booking.getEndTime()))
-						.roomName(booking.getRoom().getRoomName())
+						.endTime(Utils.formatTime(booking.getEndTime())).roomName(booking.getRoom().getRoomName())
 						.purpose(booking.getDetails()).build();
 
 				// If available set BookForUser
 				if (booking.getBookedForUser() != null) {
 					notificationDto.setBookForUser(Utils.mapUserToUserDto(booking.getBookedForUser()));
 				}
-				
+
 				// Delete booking Implementation
 				if (!cancelSingleBooking || recurringBookings.size() == 1) {
 					bookingRepository.deleteAllById(bookingIds);
 					eventRepository.deleteById(eventId);
 				} else {
 					bookingRepository.deleteById(bookingId);
-					notificationDto.setBookingDates(Utils.formatDateList(Arrays.asList(booking.getDate())));
 				}
 
 				List<BookingDto> bookingDto = Utils.mapBookingListToBookingListDto(recurringBookings);
@@ -412,18 +414,14 @@ public class BookingServiceImpl implements BookingService {
 			if (available && (bookingRequest.getRecurrence() == RecurrenceType.none)) {
 				allow = true;
 			}
-//			Remove the limit to reccurrence booking by commenting
-			
-//		} else if (user.getUserType() == UserType.admin || user.getUserType() == UserType.superAdmin) {
-//			if ((bookingRequest.getRecurrence() == RecurrenceType.none)
-//					|| ((bookingRequest.getRecurrence() == RecurrenceType.daily)
-//							&& (bookingRequest.getRecurrencePeriod() <= 10))
-//					|| ((bookingRequest.getRecurrence() == RecurrenceType.weekly)
-//							&& (bookingRequest.getRecurrencePeriod() <= 5))) {
-//				allow = true;
-//			}
 		} else if (user.getUserType() == UserType.admin || user.getUserType() == UserType.superAdmin) {
-			allow = true;
+			if ((bookingRequest.getRecurrence() == RecurrenceType.none)
+					|| ((bookingRequest.getRecurrence() == RecurrenceType.daily)
+							&& (bookingRequest.getRecurrencePeriod() <= 10))
+					|| ((bookingRequest.getRecurrence() == RecurrenceType.weekly)
+							&& (bookingRequest.getRecurrencePeriod() <= 5))) {
+				allow = true;
+			}
 		}
 		return allow;
 	}

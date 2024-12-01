@@ -50,22 +50,6 @@ public class RoomServiceImpl implements RoomService{
 		}
 		return response;
 	}
-	
-	public ResponseDto getOnlyAdminBookingRoom() {
-		ResponseDto response = new ResponseDto();
-		
-		try {
-			List<Room> roomList = roomRepository.findByIsOnlyBookedByAdmin(true);
-			List<RoomDto> roomDtoList = Utils.mapRoomListToRoomListDto(roomList);
-			response.setStatusCode(200);
-			response.setMessage("Successful");
-			response.setRoomList(roomDtoList);
-		} catch (Exception e) {
-			response.setStatusCode(500);
-			response.setMessage("Error getting rooms: " + e.getMessage());
-		}
-		return response;
-	}
 
 	@Override
 	public ResponseDto getRoomById(long roomId) {
