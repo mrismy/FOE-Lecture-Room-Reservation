@@ -4,16 +4,18 @@ import GlobalContext from '../../context/GlobalContext';
 import CloseIcon from '@mui/icons-material/Close';
 import { addBooking } from '../../services/BookingService';
 import { AxiosError } from 'axios';
+import { isAdmin, isSuperAdmin } from '../../services/AuthService';
 import { getAllRooms } from '../../services/RoomService';
 import { Room, User } from '../Interfaces';
 import { Autocomplete, TextField } from '@mui/material';
 import { getUserByName } from '../../services/UserService';
 import { Bounce, ToastContainer, toast } from 'react-toastify';
-import { useAuth } from '../../context/AuthContext';
 
 const recurrenceTypes = ['none', 'daily', 'weekly'];
 
 const BookingForm = () => {
+  const admin = isAdmin();
+  const superAdmin = isSuperAdmin();
   const {
     register,
     handleSubmit,
@@ -31,14 +33,6 @@ const BookingForm = () => {
     setBookingSelection,
     setFetch,
   } = useContext(GlobalContext);
-
-  const authContext = useAuth();
-  
-    if (!authContext) {
-      throw new Error('useAuth must be used within an AuthProvider');
-    }
-  
-    const { user } = authContext;
 
   const closeBookingForm = () => {
     setBookingSelection({
@@ -95,8 +89,8 @@ const BookingForm = () => {
         ...data,
         startTime: formatTime(data.startTime),
         endTime: formatTime(data.endTime),
-        recurrence: (user?.userType == "admin") || (user?.userType == "superAdmin") ? data.recurrence : 'none',
-        recurrencePeriod: (user?.userType == "admin") || (user?.userType == "superAdmin") ? data.recurrencePeriod : 0,
+        recurrence: admin || superAdmin ? data.recurrence : 'none',
+        recurrencePeriod: admin || superAdmin ? data.recurrencePeriod : 0,
       };
       console.log(formattedBooking);
       const response = await addBooking(data.roomName, formattedBooking);
@@ -111,13 +105,11 @@ const BookingForm = () => {
       setShowBookingForm(false);
       setFetch(true);
     } catch (error) {
-      console.error(
-        'Error adding booking:',
-        (error as AxiosError).response?.data || (error as AxiosError).message
-      );
-      setErrorMessage(
-        'Error in adding booking (Check whether the selected time slot is available)'
-      );
+      const errorMessage =
+        (error as AxiosError).response?.data?.message ||
+        'Error in adding booking';
+      setErrorMessage(errorMessage);
+      console.error(errorMessage);
     }
     notify();
   };
@@ -183,7 +175,7 @@ const BookingForm = () => {
                 )}
               </div>
 
-              {((user?.userType == "admin") || (user?.userType == "superAdmin")) && (
+              {(admin || superAdmin) && (
                 <div className="flex-1">
                   {/* Book for User */}
                   <label
@@ -322,7 +314,7 @@ const BookingForm = () => {
             </div>
 
             {/* Recurrence Type Radio Buttons */}
-            {((user?.userType == "admin") || (user?.userType == "superAdmin")) && (
+            {(admin || superAdmin) && (
               <div className="mt-4">
                 <label className="block text-lg font-medium">
                   Recurrence Type
@@ -347,7 +339,7 @@ const BookingForm = () => {
             )}
 
             {/* Recurrence Period */}
-            {((user?.userType == "admin") || (user?.userType == "superAdmin")) && (
+            {(admin || superAdmin) && (
               <div className="mt-4">
                 <label
                   htmlFor="recurrencePeriod"
