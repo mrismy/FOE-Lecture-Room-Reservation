@@ -27,3 +27,28 @@ This monorepo contains two main applications:
 | **Backend** | Java, Spring Boot | Server & API |
 | | MySQL | Relational Database |
 | | Maven | Dependency Management |
+
+## Getting Started
+
+To run the full system, you need to start both the backend and frontend servers.
+
+### 1. Setup Backend
+Navigate to the backend directory and start the Spring Boot application.
+```bash
+cd FoE-Backend-main
+./mvnw spring-boot:run
+```
+_Ensure your MySQL database is running and configured in `src/main/resources/application.properties`._
+
+### 2. Setup Frontend
+Open a new terminal, navigate to the frontend directory, and start the vite server.
+```bash
+cd FoE-Frontend-main
+npm install
+npm run dev
+```
+
+### 3. Access the App
+Open your browser and navigate to:
+- **Frontend App**: `http://localhost:5173`
+- **Backend API**: `http://localhost:8080`
