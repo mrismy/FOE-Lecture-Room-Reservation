@@ -9,7 +9,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.rismy.FoE_RoomReservation.model.Booking;
-import com.rismy.FoE_RoomReservation.model.Event;
 
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, Long> {

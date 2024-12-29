@@ -1,9 +1,6 @@
 package com.rismy.FoE_RoomReservation.controller;
 
 import java.sql.Date;
-import java.sql.Time;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -36,6 +33,12 @@ public class RoomController {
 	@GetMapping("/all")
 	public ResponseEntity<ResponseDto> getAllRooms() {
 		ResponseDto response =  roomService.getAllRooms();
+		return ResponseEntity.status(response.getStatusCode()).body(response);
+	}
+	
+	@GetMapping("/only-admin-booking")
+	public ResponseEntity<ResponseDto> getOnlyAdminBookingRoom() {
+		ResponseDto response =  roomService.getOnlyAdminBookingRoom();
 		return ResponseEntity.status(response.getStatusCode()).body(response);
 	}
 	

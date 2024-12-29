@@ -6,8 +6,8 @@
 		<item key="SmartImportRootWizardPage.STORE_NESTED_PROJECTS" value="true"/>
 		<item key="SmartImportRootWizardPage.STORE_CONFIGURE_NATURES" value="true"/>
 		<list key="org.eclipse.ui.internal.wizards.datatransfer.SmartImportRootWizardPage.knownSources">
-			<item value="/Users/mrismy/git/FoE-RR-Backend"/>
-			<item value="/Users/mrismy/Desktop/Pera/Computing_S4/CO200/FoE-RR-Backend"/>
+			<item value="/Users/ketha29/git/FoE-RR-Backend"/>
+			<item value="/Users/ketha29/Desktop/Pera/Computing_S4/CO200/FoE-RR-Backend"/>
 		</list>
 		<section name="SmartImportWizard.dialogBounds">
 			<item key="DIALOG_X_ORIGIN" value="562"/>

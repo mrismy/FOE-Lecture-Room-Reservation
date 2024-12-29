@@ -2,7 +2,7 @@
 <section name="Workbench">
 	<section name="MavenProjectWizardLocationPage">
 		<list key="location">
-			<item value="/Users/mrismy/Desktop/Pera/Computing_S4/CO200/FoE-RR-Backend"/>
+			<item value="/Users/ketha29/Desktop/Pera/Computing_S4/CO200/FoE-RR-Backend"/>
 		</list>
 		<list key="projectNameTemplate">
 			<item value="[artifactId]"/>

@@ -1,13 +1,8 @@
 package com.rismy.FoE_RoomReservation.service.interfac;
 
 import java.sql.Date;
-import java.sql.Time;
-import java.time.LocalDate;
-import java.time.LocalTime;
 
 import com.rismy.FoE_RoomReservation.dto.ResponseDto;
-import com.rismy.FoE_RoomReservation.model.Booking.RecurrenceType;
-import com.rismy.FoE_RoomReservation.model.Room;
 
 public interface RoomService {
 

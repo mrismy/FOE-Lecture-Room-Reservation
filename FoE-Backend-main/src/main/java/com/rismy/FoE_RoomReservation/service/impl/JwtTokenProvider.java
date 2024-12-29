@@ -21,44 +21,52 @@ import java.security.Key;
 @Service
 public class JwtTokenProvider {
 
-    private final Key key;
+	private final Key key;
     private final long accessTokenExpiration;
     private final long refreshTokenExpiration;
 
     public JwtTokenProvider(
-            @Value("${jwt.secret}") String jwtSecret,
-            @Value("${jwt.access-expiration}") long accessTokenExpiration,
-            @Value("${jwt.refresh-expiration}") long refreshTokenExpiration) {
+            @Value("${jwt.secret:}") String jwtSecret,
+            @Value("${jwt.access-expiration:900000}") long accessTokenExpiration,
+            @Value("${jwt.refresh-expiration:604800000}") long refreshTokenExpiration) {
 
         if (jwtSecret == null || jwtSecret.isBlank()) {
-            throw new IllegalArgumentException("JWT secret is missing");
+            // Dev-friendly fallback: generate an ephemeral secret so the app can boot.
+            // NOTE: tokens issued with this key become invalid on every restart.
+            System.err.println("WARNING: jwt.secret is missing. Generating an ephemeral dev JWT key. "
+                    + "Set JWT_SECRET_BASE64 (or jwt.secret) for a stable signing key.");
+            byte[] random = new byte[32];
+            new java.security.SecureRandom().nextBytes(random);
+            this.key = Keys.hmacShaKeyFor(random);
+        } else {
+            byte[] keyBytes = Decoders.BASE64.decode(jwtSecret);
+            this.key = Keys.hmacShaKeyFor(keyBytes);
         }
 
-        try {
-            byte[] keyBytes = Decoders.BASE64.decode(jwtSecret);
-            
-            // Changed to 32 bytes (256 bits) for HS256
-            if (keyBytes.length < 32) {
-                throw new IllegalArgumentException(
-                    "JWT secret must be at least 256 bits (32 bytes) for HS256. " +
-                    "Current: " + (keyBytes.length * 8) + " bits");
-            }
-            
-            this.key = Keys.hmacShaKeyFor(keyBytes);
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Invalid JWT secret configuration", e);
-        }
         this.accessTokenExpiration = accessTokenExpiration;
         this.refreshTokenExpiration = refreshTokenExpiration;
     }
 
+    public String generateAccessToken(Authentication authentication) {
+        final String authorities = authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .collect(Collectors.joining(","));
+        return Jwts.builder()
+                .setSubject(authentication.getName())
+                .claim("roles", authorities)
+                .setIssuedAt(new Date())
+                .setExpiration(new Date(System.currentTimeMillis() + accessTokenExpiration))
+                .signWith(key,SignatureAlgorithm.HS512)
+                .compact();
+    }
+    
     public String generateAccessToken(UserDto user) {       
         return Jwts.builder()
                 .setSubject(user.getEmail())
                 .claim("roles", user.getUserType())
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + accessTokenExpiration))
-                .signWith(key,SignatureAlgorithm.HS256)
+                .signWith(key,SignatureAlgorithm.HS512)
                 .compact();
     }
     
@@ -67,7 +75,7 @@ public class JwtTokenProvider {
                 .setSubject(user.getEmail())
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + refreshTokenExpiration))
-                .signWith(key,SignatureAlgorithm.HS256)
+                .signWith(key,SignatureAlgorithm.HS512)
                 .compact();
     }
 
@@ -76,7 +84,7 @@ public class JwtTokenProvider {
                 .setSubject(authentication.getName())
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + refreshTokenExpiration))
-                .signWith(key,SignatureAlgorithm.HS256)
+                .signWith(key,SignatureAlgorithm.HS512)
                 .compact();
     }
 

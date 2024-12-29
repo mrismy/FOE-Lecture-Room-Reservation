@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <section name="Workbench">
 	<item key="org.eclipse.egit.ui.internal.clone.GitSelectWizardPageWizardSel" value="1"/>
-	<item key="GitSelectRepositoryPage.lastRepository" value="/Users/mrismy/Desktop/Pera/Computing_S4/CO200/FoE-RR-Backend/.git"/>
+	<item key="GitSelectRepositoryPage.lastRepository" value="/Users/ketha29/Desktop/Pera/Computing_S4/CO200/FoE-RR-Backend/.git"/>
 	<list key="EGit.KnownHosts">
 		<item value="bitbucket.org"/>
 		<item value="git.eclipse.org"/>
 		<item value="github.com"/>
 	</list>
 	<list key="RepositorySelectionPage.UsedUris">
-		<item value="http://github.com/rismy29/FoE-RR-Backend.git"/>
-		<item value="ssh://github.com/rismy29/FoE-RR-Backend.git"/>
+		<item value="http://github.com/ketha29/FoE-RR-Backend.git"/>
+		<item value="ssh://github.com/ketha29/FoE-RR-Backend.git"/>
 	</list>
 	<section name="GitImportWizard">
 		<section name="GitImportWizard.dialogBounds">
