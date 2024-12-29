@@ -16,3 +16,14 @@ This monorepo contains two main applications:
 - **Room Management**: Admin capabilities to create, update, and delete room resources.
 - **Booking System**: Real-time checking availability and booking capabilities for users.
 - **Role-Based Access**: Distinct features for Staff, and Admins.
+
+## Technology Stack
+
+| Component | Technology | Description |
+| :--- | :--- | :--- |
+| **Frontend** | React 18, TypeScript | UI Library and Logic |
+| | Vite | Build Tool |
+| | Tailwind CSS, MUI | Styling & Components |
+| **Backend** | Java, Spring Boot | Server & API |
+| | MySQL | Relational Database |
+| | Maven | Dependency Management |
